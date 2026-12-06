@@ -6,18 +6,19 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.CertificatePinner
 import org.json.JSONObject
 
-/**
- * Cala komunikacja sieciowa aplikacji (JSON i obrazki) idzie przez JEDEN klient OkHttp.
- * Dzieki temu certificate pinning (krok 6) wystarczy dodac w jednym miejscu
- * i obejmie tez avatary postaci.
- */
 object RmApi {
     private const val BASE = "https://rickandmortyapi.com/api/character"
 
     val client: OkHttpClient = OkHttpClient.Builder()
-        // KROK 6: tutaj dodasz .certificatePinner(pinner)
+        .certificatePinner(
+            CertificatePinner.Builder()
+                .add("rickandmortyapi.com", "sha256/4HQtdsbE14lqcEw5YHG4JVx5rHWfpCmS09cZ0yfVd4U=")
+                .add("rickandmortyapi.com", "sha256/kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa/A4=")
+                .build()
+        )
         .build()
 
     private val imageCache = LruCache<String, ImageBitmap>(100)
@@ -43,17 +44,14 @@ object RmApi {
         episodeCount = o.getJSONArray("episode").length()
     )
 
-    /** GET /api/character - pierwsza strona wyników (20 postaci). */
     fun getAll(): List<RmCharacter> {
         val json = JSONObject(String(getBytes(BASE)))
         val results = json.getJSONArray("results")
         return List(results.length()) { parse(results.getJSONObject(it)) }
     }
 
-    /** GET /api/character/{id} */
     fun getById(id: Int): RmCharacter = parse(JSONObject(String(getBytes("$BASE/$id"))))
 
-    /** Pobiera avatar tym samym klientem co reszta ruchu (z cache w pamięci). */
     fun getImage(url: String): ImageBitmap {
         imageCache.get(url)?.let { return it }
         val bytes = getBytes(url)
