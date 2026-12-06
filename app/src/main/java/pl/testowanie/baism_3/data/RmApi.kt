@@ -8,11 +8,15 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.CertificatePinner
 import org.json.JSONObject
+import java.util.concurrent.TimeUnit
 
 object RmApi {
     private const val BASE = "https://rickandmortyapi.com/api/character"
 
     val client: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(120, TimeUnit.SECONDS)
+        .readTimeout(120, TimeUnit.SECONDS)
+        .callTimeout(120, TimeUnit.SECONDS)
         .certificatePinner(
             CertificatePinner.Builder()
                 .add("rickandmortyapi.com", "sha256/4HQtdsbE14lqcEw5YHG4JVx5rHWfpCmS09cZ0yfVd4U=")
